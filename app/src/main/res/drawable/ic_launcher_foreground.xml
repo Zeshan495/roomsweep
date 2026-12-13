@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A camera lens inside a scanning ring -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- outer scan ring -->
+    <path
+        android:pathData="M54,26a28,28 0,1 1,0 56a28,28 0,1 1,0 -56z"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FF39FF88"
+        android:fillColor="#00000000" />
+    <!-- lens body -->
+    <path
+        android:pathData="M54,38a16,16 0,1 1,0 32a16,16 0,1 1,0 -32z"
+        android:fillColor="#FF1C2631" />
+    <path
+        android:pathData="M54,44a10,10 0,1 1,0 20a10,10 0,1 1,0 -20z"
+        android:fillColor="#FF39FF88" />
+    <!-- glint -->
+    <path
+        android:pathData="M50,47a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z"
+        android:fillColor="#FFFFFFFF" />
+    <!-- sweep tick -->
+    <path
+        android:pathData="M54,22 L54,30"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF39FF88" />
+</vector>
