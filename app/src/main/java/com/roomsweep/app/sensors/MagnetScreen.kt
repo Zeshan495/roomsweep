@@ -56,12 +56,11 @@ import com.roomsweep.app.ui.Panel
 import com.roomsweep.app.ui.PanelHi
 import com.roomsweep.app.ui.Signal
 import com.roomsweep.app.ui.ToolScaffold
+import com.roomsweep.app.ui.rememberIsResumed
+import com.roomsweep.app.core.MagnetMeter
 import kotlinx.coroutines.delay
 import kotlin.math.abs
-import kotlin.math.sqrt
 
-private const val ELEVATED = 15f   // µT above baseline
-private const val STRONG = 40f
 private const val GAUGE_MAX = 100f
 
 @Composable
@@ -70,53 +69,57 @@ fun MagnetScreen(onBack: () -> Unit) {
     val sm = remember { ctx.getSystemService(SensorManager::class.java) }
     val sensor = remember { sm?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) }
 
+    val meter = remember { MagnetMeter() }
     var field by remember { mutableFloatStateOf(0f) }
     var baseline by remember { mutableStateOf<Float?>(null) }
     var soundOn by remember { mutableStateOf(true) }
+    var unreliable by remember { mutableStateOf(false) }
     val history = remember { mutableStateListOf<Float>() }
-    val warmup = remember { mutableListOf<Float>() }
+    val resumed = rememberIsResumed()
 
-    DisposableEffect(sensor) {
+    // Only listen (and beep) while the screen is visible.
+    DisposableEffect(sensor, resumed) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
-                val m = sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2])
-                field = if (field == 0f) m else field * 0.7f + m * 0.3f
-                if (baseline == null) {
-                    warmup += field
-                    if (warmup.size >= 20) baseline = warmup.average().toFloat()
-                }
-                history.add(field)
+                if (e.values.size < 3) return
+                meter.onSample(e.values[0], e.values[1], e.values[2])
+                field = meter.strength
+                baseline = meter.baseline
+                history.add(meter.strength)
                 if (history.size > 150) history.removeAt(0)
             }
 
-            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {
+                unreliable = accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE
+            }
         }
-        if (sensor != null) sm?.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        if (sensor != null && resumed) sm?.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { sm?.unregisterListener(listener) }
     }
 
-    val delta = baseline?.let { abs(field - it) } ?: 0f
+    val base = baseline
+    val delta = if (base == null) 0f else abs(field - base)
     val level = when {
-        baseline == null -> "Calibrating…"
-        delta >= STRONG -> "Strong — electronics very close"
-        delta >= ELEVATED -> "Elevated"
+        base == null -> "Calibrating — hold still…"
+        delta >= MagnetMeter.STRONG -> "Strong — magnet or electronics very close"
+        delta >= MagnetMeter.ELEVATED -> "Elevated"
         else -> "Normal"
     }
     val color = when {
-        delta >= STRONG -> Danger
-        delta >= ELEVATED -> Amber
+        delta >= MagnetMeter.STRONG -> Danger
+        delta >= MagnetMeter.ELEVATED -> Amber
         else -> Signal
     }
 
     // Geiger-counter style beeps: faster as the field rises.
     val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 70) }.getOrNull() }
     DisposableEffect(Unit) { onDispose { tone?.release() } }
-    LaunchedEffect(soundOn) {
-        while (soundOn) {
-            val d = baseline?.let { abs(field - it) } ?: 0f
-            if (d >= ELEVATED) {
+    LaunchedEffect(soundOn, resumed) {
+        while (soundOn && resumed) {
+            val interval = MagnetMeter.beepInterval(meter.delta)
+            if (interval != null) {
                 tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 40)
-                delay((700 - d * 9).coerceIn(70f, 700f).toLong())
+                delay(interval)
             } else {
                 delay(120)
             }
@@ -192,7 +195,7 @@ fun MagnetScreen(onBack: () -> Unit) {
             }
 
             Text(
-                "Raw field: %.1f µT   Baseline: %s".format(field, baseline?.let { "%.1f".format(it) } ?: "–"),
+                "Raw field: %.1f µT   Baseline: %s".format(field, base?.let { "%.1f".format(it) } ?: "–"),
                 color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
             )
 
@@ -202,7 +205,7 @@ fun MagnetScreen(onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Button(
-                    onClick = { baseline = field },
+                    onClick = { meter.recalibrate(); baseline = meter.baseline },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Signal, contentColor = Ink),
                 ) { Text("Recalibrate here", fontWeight = FontWeight.Bold) }
@@ -211,6 +214,13 @@ fun MagnetScreen(onBack: () -> Unit) {
                     checked = soundOn,
                     onCheckedChange = { soundOn = it },
                     colors = SwitchDefaults.colors(checkedTrackColor = Signal, checkedThumbColor = Ink),
+                )
+            }
+
+            if (unreliable) {
+                Text(
+                    "Compass needs calibration: wave the phone in a figure-8 a few times, then tap Recalibrate.",
+                    color = Amber, fontSize = 13.sp,
                 )
             }
 
@@ -223,7 +233,9 @@ fun MagnetScreen(onBack: () -> Unit) {
                     color = Muted, fontSize = 14.sp, lineHeight = 21.sp,
                 )
                 Text(
-                    "Expected spikes: speakers, chargers, TVs, metal furniture, wiring in walls.",
+                    "Expected spikes: speakers, chargers, TVs, metal furniture, wiring in walls. A tiny camera board " +
+                        "barely registers unless it has a speaker, motor or transformer — so a quiet reading proves nothing. " +
+                        "Use this to decide which objects deserve a closer look.",
                     color = Muted, fontSize = 13.sp,
                 )
             }

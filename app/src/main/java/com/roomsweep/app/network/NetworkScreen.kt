@@ -1,6 +1,5 @@
 package com.roomsweep.app.network
 
-import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,15 +7,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,84 +22,35 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.roomsweep.app.core.LanDevice
+import com.roomsweep.app.core.LanScanner
+import com.roomsweep.app.core.Level
 import com.roomsweep.app.ui.Amber
 import com.roomsweep.app.ui.Chip
 import com.roomsweep.app.ui.Danger
-import com.roomsweep.app.ui.Ink
 import com.roomsweep.app.ui.InfoPanel
 import com.roomsweep.app.ui.Muted
+import com.roomsweep.app.ui.OnResume
 import com.roomsweep.app.ui.Panel
+import com.roomsweep.app.ui.PanelHi
+import com.roomsweep.app.ui.PrimaryButton
+import com.roomsweep.app.ui.SecondaryButton
 import com.roomsweep.app.ui.SectionLabel
 import com.roomsweep.app.ui.Signal
 import com.roomsweep.app.ui.ToolScaffold
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-
-data class NetworkUiState(
-    val info: NetInfo? = null,
-    val running: Boolean = false,
-    val finished: Boolean = false,
-    val phase: String = "",
-    val done: Int = 0,
-    val total: Int = 0,
-    val devices: List<Device> = emptyList(),
-    val error: String? = null,
-)
-
-class NetworkViewModel(app: Application) : AndroidViewModel(app) {
-    private val scanner = NetworkScanner(app)
-    private val _state = MutableStateFlow(NetworkUiState(info = scanner.netInfo()))
-    val state = _state.asStateFlow()
-    private var job: Job? = null
-
-    fun start() {
-        if (job?.isActive == true) return
-        _state.value = NetworkUiState(info = scanner.netInfo(), running = true)
-        job = viewModelScope.launch {
-            try {
-                scanner.scan(
-                    onPhase = { p -> _state.update { it.copy(phase = p) } },
-                    onProgress = { d, t -> _state.update { it.copy(done = d, total = t) } },
-                    onDevice = { dev ->
-                        _state.update { s ->
-                            s.copy(devices = (s.devices.filter { it.ip != dev.ip } + dev)
-                                .sortedWith(compareBy<Device>({ it.risk.ordinal }, { ipKey(it.ip) })))
-                        }
-                    },
-                )
-                _state.update { it.copy(running = false, finished = true) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.update { it.copy(running = false, error = e.message ?: "Scan failed") }
-            }
-        }
-    }
-
-    fun stop() {
-        job?.cancel()
-        _state.update { it.copy(running = false, finished = true) }
-    }
-
-    private fun ipKey(ip: String): Long =
-        ip.split('.').fold(0L) { acc, p -> acc * 256 + (p.toLongOrNull() ?: 0L) }
-}
+import com.roomsweep.app.ui.levelColor
+import com.roomsweep.app.ui.levelLabel
 
 @Composable
 fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val high = s.devices.count { it.risk == Risk.HIGH }
-    val medium = s.devices.count { it.risk == Risk.MEDIUM }
+    OnResume { vm.refreshLink() }
+    val high = s.devices.count { it.level == Level.HIGH }
+    val medium = s.devices.count { it.level == Level.MEDIUM }
 
-    ToolScaffold("Wi-Fi camera scan", onBack) { pad ->
+    ToolScaffold("Devices on this Wi-Fi", onBack) { pad ->
         LazyColumn(
             Modifier
                 .fillMaxSize()
@@ -113,19 +59,16 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                val info = s.info
-                InfoPanel(accent = if (info?.onWifi == true) Signal else Amber) {
-                    if (info == null) {
-                        Text("Not connected", fontWeight = FontWeight.SemiBold)
-                        Text("Join the hotel Wi-Fi first, then scan.", color = Muted, fontSize = 14.sp)
+                val link = s.link
+                InfoPanel(accent = if (link?.onWifi == true) Signal else Amber) {
+                    if (link == null || !link.onWifi) {
+                        Text("Not on Wi-Fi", fontWeight = FontWeight.SemiBold)
+                        Text("Join the hotel / rental Wi-Fi first (no need to log in to its portal), then scan.", color = Muted, fontSize = 14.sp)
                     } else {
+                        Text("Connected to Wi-Fi", fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (info.onWifi) "Connected to Wi-Fi" else "Not on Wi-Fi — results will be empty",
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            "Your phone: ${info.ip}/${info.prefix}  ·  router: ${info.gateway ?: "unknown"}\n" +
-                                "Will check ${info.hostsToScan} addresses for camera services.",
+                            "Your phone: ${link.subnet.selfIp}/${link.subnet.prefix}  ·  router: ${link.subnet.gateway ?: "unknown"}\n" +
+                                "Checks up to ${LanScanner.hostsFor(link.subnet.selfIp, link.subnet.prefix).size} addresses.",
                             color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace,
                         )
                     }
@@ -133,19 +76,8 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
             }
 
             item {
-                if (s.running) {
-                    OutlinedButton(onClick = vm::stop, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                        Text("Stop scan")
-                    }
-                } else {
-                    Button(
-                        onClick = vm::start,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Signal, contentColor = Ink),
-                    ) {
-                        Text(if (s.finished) "Scan again" else "Start scan", fontWeight = FontWeight.Bold)
-                    }
-                }
+                if (s.running) SecondaryButton("Stop scan", vm::stop)
+                else PrimaryButton(if (s.finished) "Scan again" else "Start scan", vm::start)
             }
 
             if (s.running || s.finished) {
@@ -156,6 +88,7 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
                             progress = { if (s.finished) 1f else frac },
                             modifier = Modifier.fillMaxWidth(),
                             color = Signal,
+                            trackColor = PanelHi,
                         )
                         Text(
                             if (s.running) "${s.phase}  ${s.done}/${s.total}" else "Scan complete",
@@ -165,16 +98,14 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
                 }
             }
 
-            s.error?.let { err ->
-                item { InfoPanel(accent = Danger) { Text(err) } }
-            }
+            s.error?.let { err -> item { InfoPanel(accent = Danger) { Text(err) } } }
 
             if (s.finished && s.error == null) {
                 item {
                     val (title, body, color) = when {
                         high > 0 -> Triple(
                             "$high device(s) look like cameras",
-                            "Find where they are: unplug suspicious items one by one and re-scan. Report anything you can't explain to the front desk.",
+                            "Find them: unplug suspicious gadgets one at a time and scan again, or open the device's address in a browser. Report anything you can't explain.",
                             Danger,
                         )
                         medium > 0 -> Triple(
@@ -184,13 +115,14 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
                         )
                         else -> Triple(
                             "No camera-like devices found on this network",
-                            "Good sign — but a camera can sit on a separate network, record to an SD card, or use mobile data. Do the other checks too.",
+                            "Good sign — but a camera can sit on a separate network, use mobile data or record to an SD card. Do the other checks too.",
                             Signal,
                         )
                     }
                     InfoPanel(accent = color) {
                         Text(title, fontWeight = FontWeight.SemiBold, color = color)
                         Text(body, color = Muted, fontSize = 14.sp)
+                        s.notes.forEach { Text("• $it", color = Muted, fontSize = 13.sp, lineHeight = 18.sp) }
                     }
                 }
             }
@@ -202,11 +134,12 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
 
             item {
                 InfoPanel(Modifier.padding(top = 8.dp, bottom = 24.dp)) {
-                    Text("Good to know", fontWeight = FontWeight.SemiBold)
+                    Text("How this works", fontWeight = FontWeight.SemiBold)
                     Text(
-                        "• Many hotels isolate guests from each other on Wi-Fi, so you may only see the router.\n" +
-                            "• Also open your phone's Wi-Fi list: networks named like IPC-…, HDWiFiCam, CAM_…, MV-…, Yoosee or V380 are often a camera's own hotspot.\n" +
-                            "• Only scan networks you're a guest on. The scan only talks to devices on your local network.",
+                        "• Asks the network who is a camera: ONVIF WS-Discovery, UPnP/SSDP, mDNS/Bonjour and the XMEye and Dahua search protocols used by most cheap cameras and DVRs.\n" +
+                            "• Probes every address for video ports (RTSP 554, ONVIF 8899, Dahua 37777, XMEye 34567…), performs an RTSP handshake and reads web-panel banners.\n" +
+                            "• Many hotels isolate guests on Wi-Fi; then only the router is visible and the Wi-Fi-networks check matters more.\n" +
+                            "• Only scan networks you are a guest on. Nothing is sent outside the local network.",
                         color = Muted, fontSize = 13.sp, lineHeight = 19.sp,
                     )
                 }
@@ -216,12 +149,8 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
 }
 
 @Composable
-private fun DeviceCard(d: Device) {
-    val color = when (d.risk) {
-        Risk.HIGH -> Danger
-        Risk.MEDIUM -> Amber
-        Risk.LOW -> Signal
-    }
+private fun DeviceCard(d: LanDevice) {
+    val color = levelColor(d.level)
     Column(
         Modifier
             .fillMaxWidth()
@@ -232,16 +161,9 @@ private fun DeviceCard(d: Device) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(d.ip, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Chip(
-                when (d.risk) {
-                    Risk.HIGH -> "HIGH RISK"
-                    Risk.MEDIUM -> "CHECK"
-                    Risk.LOW -> "LOW"
-                },
-                color,
-            )
+            Chip(levelLabel(d.level), color)
         }
-        Text(d.label, color = color, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(d.label + (d.vendor?.let { " · $it" } ?: ""), color = color, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         if (d.openPorts.isNotEmpty()) {
             Text(
                 d.openPorts.joinToString("\n") { (p, what) -> "port $p · $what" },

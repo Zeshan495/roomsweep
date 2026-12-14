@@ -12,8 +12,8 @@ android {
         applicationId = "com.roomsweep.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildTypes {
@@ -39,6 +39,10 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+    testOptions {
+        // Detection logic lives in com.roomsweep.app.core (plain Kotlin), so JVM unit tests need no Android.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -62,4 +66,6 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
+
+    testImplementation("junit:junit:4.13.2")
 }

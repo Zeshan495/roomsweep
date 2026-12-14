@@ -34,7 +34,7 @@ private data class CheckSection(val name: String, val items: List<CheckItem>)
 private val sections = listOf(
     CheckSection(
         "Bed & sleeping area", listOf(
-            CheckItem("Smoke / CO detector", "Most common hiding spot. Look for a tiny black dot or a detector oddly aimed at the bed."),
+            CheckItem("Smoke / CO detector", "Most common hiding spot. Look for a tiny black dot, a detector oddly aimed at the bed, or a second detector in one room."),
             CheckItem("Alarm clock / clock radio", "Check the display window and any small holes in the face."),
             CheckItem("USB chargers & power strips", "Spy chargers look normal. Unplug any you didn't bring and that aren't hotel-fixed."),
             CheckItem("TV and set-top box", "Look along the bezel and the IR window. Unplug if unsure."),
@@ -58,7 +58,7 @@ private val sections = listOf(
             CheckItem("Wall sockets & switches", "An extra or slightly mismatched socket can hide a camera."),
             CheckItem("Tiny holes in walls / ceiling", "A pinhole lens needs only ~1 mm."),
             CheckItem("Unexplained cables or blinking lights", "Follow cables you can't account for."),
-            CheckItem("Wi-Fi network list", "Networks named like IPC-, HDWiFiCam, MV-, CAM_, Yoosee, V380 can be a camera's own hotspot."),
+            CheckItem("Run the full room scan", "It checks nearby Wi-Fi hotspots (IPC-…, HDWiFiCam, MV…, Yoosee, V380 and camera-maker radios), the room's network and Bluetooth."),
             CheckItem("Lights off — look for red/blue LEDs", "Some cameras have a status light someone forgot to tape over."),
         )
     ),

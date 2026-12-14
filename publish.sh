@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Creates a GitHub repo for RoomSweep, pushes the code, and tags v1.0.0 so
-# GitHub Actions builds the APK and attaches it to a Release.
+# First-time publish: creates a GitHub repo for RoomSweep, pushes the code, and tags the
+# version from app/build.gradle.kts so GitHub Actions builds the APK and attaches it to a Release.
 # Requires: git and the GitHub CLI (gh), logged in with `gh auth login`.
 set -euo pipefail
 
@@ -25,8 +25,9 @@ else
   git push -u origin main
 fi
 
-git tag -f v1.0.0
-git push -f origin v1.0.0
+VERSION="v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)"
+git tag -f "$VERSION"
+git push -f origin "$VERSION"
 
 URL="$(gh repo view --json url -q .url)"
 echo
