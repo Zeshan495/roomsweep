@@ -35,7 +35,25 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # The permanent signing key lives in repository secrets (never in the code), so every
+      # release is signed the same way and installs as an update over the previous one.
+      - name: Set up signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ROOMSWEEP_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/roomsweep-release.jks"
+            echo "ROOMSWEEP_KEYSTORE=$RUNNER_TEMP/roomsweep-release.jks" >> "$GITHUB_ENV"
+            echo "Signing with the RoomSweep release key."
+          else
+            echo "::warning::No ROOMSWEEP_KEYSTORE_B64 secret — this APK is signed with a temporary key and cannot update older installs."
+          fi
+
       - name: Build release APK
+        env:
+          ROOMSWEEP_KEYSTORE_PASSWORD: ${{ secrets.ROOMSWEEP_KEYSTORE_PASSWORD }}
+          ROOMSWEEP_KEY_ALIAS: ${{ secrets.ROOMSWEEP_KEY_ALIAS }}
+          ROOMSWEEP_KEY_PASSWORD: ${{ secrets.ROOMSWEEP_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Name the APK

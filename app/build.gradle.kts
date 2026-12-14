@@ -12,16 +12,28 @@ android {
         applicationId = "com.roomsweep.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
+    }
+
+    // One permanent release key (from GitHub secrets on CI) so every new version installs as an
+    // update over the previous one. Local builds without the key fall back to the debug key.
+    val releaseKeystore = System.getenv("ROOMSWEEP_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("ROOMSWEEP_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ROOMSWEEP_KEY_ALIAS")
+                keyPassword = System.getenv("ROOMSWEEP_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the APK from GitHub installs directly.
-            // Swap in your own keystore before publishing on Google Play.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

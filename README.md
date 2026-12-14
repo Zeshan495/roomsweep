@@ -70,6 +70,19 @@ No app can prove a room is camera-free.
 1. Open the **[Releases](../../releases)** page and download the latest `RoomSweep-v*.apk` on your Android phone.
 2. Open it and allow "Install unknown apps" for your browser when asked. Android 8.0 or newer is required.
 
+### Automatic updates
+
+Every time RoomSweep opens, it checks GitHub for a newer release. If there is one, a popup shows the new version and what changed:
+
+* **Update** downloads it inside the app with a progress bar and opens Android's installer. Tap **Update** there, and RoomSweep restarts on the new version.
+* **Later** hides the popup until the next time you open the app.
+* The first time, Android asks you to allow RoomSweep to install apps. The popup takes you straight to that switch.
+* Android never lets an ordinary app update itself silently, so the one confirmation tap is required by Android.
+
+The update check is the only internet request RoomSweep makes. It asks `api.github.com` for the latest release and sends no personal data.
+
+> **Coming from 1.3.0 or older?** Those versions don't have the updater and were signed with a temporary key. Uninstall the old version once, then install the latest APK from Releases. From 1.4.0 on, every release is signed with the same permanent key and updates install from the in-app popup.
+
 Every push to `main` also builds an APK. You'll find it under **Actions → latest run → Artifacts**.
 
 ## Build it yourself
@@ -100,7 +113,7 @@ To publish a new version, bump `versionCode`/`versionName` in `app/build.gradle.
 
 ## Tech
 
-Kotlin · Jetpack Compose · Material 3 · CameraX · Coroutines. Release builds are signed with the debug key so they install directly. Use your own keystore before publishing to Google Play.
+Kotlin · Jetpack Compose · Material 3 · CameraX · Coroutines. CI signs releases with a permanent key stored in the repository's GitHub Secrets (`ROOMSWEEP_KEYSTORE_B64`, `ROOMSWEEP_KEYSTORE_PASSWORD`, `ROOMSWEEP_KEY_ALIAS`, `ROOMSWEEP_KEY_PASSWORD`), so each version installs as an update. Local builds without the key use the debug key.
 
 ## FAQ
 

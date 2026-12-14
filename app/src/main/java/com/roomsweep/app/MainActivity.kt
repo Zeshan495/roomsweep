@@ -15,6 +15,7 @@ import androidx.navigation.navArgument
 import com.roomsweep.app.core.FindTarget
 import com.roomsweep.app.core.TargetKind
 import com.roomsweep.app.find.FindItScreen
+import com.roomsweep.app.update.UpdatePrompt
 import com.roomsweep.app.bluetooth.BluetoothScreen
 import com.roomsweep.app.camera.CameraFinderScreen
 import com.roomsweep.app.camera.FinderMode
@@ -96,4 +97,6 @@ fun AppNav() {
             FindItScreen(target = target, onBack = back, onOpen = open)
         }
     }
+    // Checks GitHub for a newer version every time the app is opened and offers to install it.
+    UpdatePrompt()
 }
