@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zeshan495.github.io/roomsweep/sitemap.xml

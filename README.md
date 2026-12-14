@@ -1,8 +1,30 @@
-# RoomSweep: hidden camera detector for Android
+<div align="center">
+
+<img src=".github/social-preview.png" alt="RoomSweep – hidden camera detector for Android" width="720">
+
+# RoomSweep: free hidden camera detector app for Android
+
+**Find spy cameras in hotel rooms, Airbnbs and rentals with your phone. Open source, no ads, no tracking.**
+
+[![Latest release](https://img.shields.io/github/v/release/Zeshan495/roomsweep?label=download%20APK&color=39FF88)](https://github.com/Zeshan495/roomsweep/releases/latest)
+[![Build](https://github.com/Zeshan495/roomsweep/actions/workflows/build.yml/badge.svg)](https://github.com/Zeshan495/roomsweep/actions/workflows/build.yml)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#install)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](#tech)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[**Download the APK**](https://github.com/Zeshan495/roomsweep/releases/latest) · [Website](https://zeshan495.github.io/roomsweep/) · [How it works](#step-1-full-room-scan) · [FAQ](#faq)
+
+</div>
+
+---
+
+RoomSweep is a **hidden camera detector** and **spy camera finder** for Android. It helps travellers check a hotel room or Airbnb in about 10 minutes. It scans **nearby Wi-Fi hotspots** and **devices on the room's Wi-Fi** (ONVIF, RTSP, UPnP, mDNS) and **Bluetooth**. It also uses the flashlight to spot **camera lens reflections** and the phone camera to see **infrared night-vision LEDs**, then walks you through a physical checklist. Using several methods together catches far more cameras than any one detector app trick.
+
+## Step 1: Full room scan
 
 RoomSweep helps travellers check a hotel room or rental for hidden cameras. It runs entirely on the phone. There are no accounts, no analytics and no uploads.
 
-**Step 1: Full room scan (20–60 seconds).** Three automatic checks run at once and produce one risk report:
+**20–60 seconds.** Three automatic checks run at once and produce one risk report:
 
 | Check | What it looks for | Why it works |
 |---|---|---|
@@ -12,7 +34,7 @@ RoomSweep helps travellers check a hotel room or rental for hidden cameras. It r
 
 The report shows each finding with its evidence, approximate distance (from signal strength), checks that could not run and how to fix them (location off, Bluetooth off, not on Wi-Fi, and so on), and what to do next.
 
-**Steps 2–4: Guided manual sweep**
+## Steps 2–4: Guided manual sweep
 
 * **Lens finder.** Uses the back camera with the flashlight **blinking**. A hidden lens bounces the flash straight back to the phone, because the flash sits right next to the phone's camera. A point that appears with the flash and disappears without it is circled red. Lamps and LEDs stay on in both phases and are circled amber, which removes the main source of false alarms. Exposure is lowered so only retro-reflections stay saturated. Small size, contrast against the surroundings, shape and persistence filters reject glossy surfaces.
 * **Night-vision IR finder.** Detects small bright points in a dark room. It includes a TV-remote test first, because most modern phones filter infrared.
@@ -66,6 +88,36 @@ To publish a new version, bump `versionCode`/`versionName` in `app/build.gradle.
 ## Tech
 
 Kotlin · Jetpack Compose · Material 3 · CameraX · Coroutines. Release builds are signed with the debug key so they install directly. Use your own keystore before publishing to Google Play.
+
+## FAQ
+
+**Can my phone detect hidden cameras?**
+Partly. A phone can find many cameras that use Wi-Fi or Bluetooth, spot a lens reflection with the flashlight, and sometimes see infrared night-vision light. A well-hidden camera that records to an SD card and has no radio needs a careful visual search. RoomSweep's checklist guides you through it.
+
+**How do I check a hotel room or Airbnb for hidden cameras?**
+1. Run the Full room scan on arrival.
+2. Turn the lights off and use the lens finder, then the infrared finder.
+3. Go through the checklist: smoke detectors, clocks, USB chargers, TVs, vents, frames and mirrors.
+
+**Does it work when hotel Wi-Fi isolates guests?**
+Yes. The nearby-hotspot check doesn't join any network, so isolation doesn't affect it. The local-network check only sees the router in that case, and the app says so.
+
+**Is RoomSweep free? Does it collect data?**
+It's free and MIT-licensed. There are no ads, accounts or analytics, it never uploads anything, and it never reads your location.
+
+**Is it on Google Play?**
+Not yet. Install the APK from [Releases](https://github.com/Zeshan495/roomsweep/releases/latest).
+
+**What should I do if I find a camera?**
+Don't touch or remove it. Photograph it and the direction it points, then leave or cover it. Ask for another room, and report it to the property or platform and to local police.
+
+## Keywords
+
+hidden camera detector · spy camera detector · hidden camera finder · spy cam detector app · detect hidden cameras with phone · hotel room camera check · Airbnb hidden camera · Wi-Fi camera scanner · IP camera finder · ONVIF / RTSP scanner · anti-spy app · travel privacy and safety
+
+## Contributing
+
+Found a camera hotspot name, MAC prefix or Bluetooth ID that RoomSweep misses? [Open an issue](https://github.com/Zeshan495/roomsweep/issues) with the evidence. Pull requests are welcome. If RoomSweep helped you, please ⭐ star the repo so other travellers can find it.
 
 ## License
 

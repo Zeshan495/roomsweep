@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoomSweep – Free Hidden Camera Detector App for Android (Hotel &amp; Airbnb)</title>
+<meta name="description" content="RoomSweep is a free, open-source hidden camera detector for Android. Find spy cameras in hotel rooms and Airbnbs with Wi-Fi hotspot, network (ONVIF/RTSP), Bluetooth, lens-reflection and infrared scans. No ads, no tracking.">
+<meta name="keywords" content="hidden camera detector, spy camera detector, hidden camera detector app, find hidden cameras, hotel hidden camera, Airbnb hidden camera, spy cam finder, Android camera detector, detect hidden cameras with phone, wifi camera scanner">
+<meta name="author" content="Zeshan Haider">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0B0F14">
+<link rel="canonical" href="https://zeshan495.github.io/roomsweep/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RoomSweep">
+<meta property="og:title" content="RoomSweep – Free Hidden Camera Detector for Android">
+<meta property="og:description" content="Find spy cameras in hotel rooms and Airbnbs. Wi-Fi, network, Bluetooth, lens and infrared scans. Free, open source, no tracking.">
+<meta property="og:url" content="https://zeshan495.github.io/roomsweep/">
+<meta property="og:image" content="https://zeshan495.github.io/roomsweep/og-image.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="RoomSweep – hidden camera detector for Android">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RoomSweep – Free Hidden Camera Detector for Android">
+<meta name="twitter:description" content="Find spy cameras in hotel rooms and Airbnbs. Free, open source, no tracking.">
+<meta name="twitter:image" content="https://zeshan495.github.io/roomsweep/og-image.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "RoomSweep",
+  "alternateName": "RoomSweep Hidden Camera Detector",
+  "description": "Free, open-source Android app that helps travellers find hidden cameras in hotel rooms and rentals using Wi-Fi hotspot, local network (ONVIF, RTSP, UPnP, mDNS), Bluetooth, lens-reflection, infrared and magnetometer checks.",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Android 8.0+",
+  "softwareVersion": "1.1.0",
+  "url": "https://zeshan495.github.io/roomsweep/",
+  "downloadUrl": "https://github.com/Zeshan495/roomsweep/releases/latest",
+  "installUrl": "https://github.com/Zeshan495/roomsweep/releases/latest",
+  "codeRepository": "https://github.com/Zeshan495/roomsweep",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "image": "https://zeshan495.github.io/roomsweep/og-image.png",
+  "author": { "@type": "Person", "name": "Zeshan Haider", "url": "https://github.com/Zeshan495" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Can my phone detect hidden cameras?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Partly. A phone can find many cameras that use Wi-Fi or Bluetooth, spot the reflection of a camera lens with the flashlight, and sometimes see a camera's infrared night-vision light. It cannot find a camera that records to an SD card with no radio and is well hidden, so combine the app with a careful look around the room." } },
+    { "@type": "Question", "name": "How do I find hidden cameras in a hotel room or Airbnb?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Run RoomSweep's Full room scan when you arrive (nearby Wi-Fi hotspots, devices on the room Wi-Fi and Bluetooth), then turn the lights off and sweep with the lens finder and infrared finder, and finally check smoke detectors, clocks, USB chargers, TVs, vents, frames and mirrors using the built-in checklist." } },
+    { "@type": "Question", "name": "Does RoomSweep work if hotel Wi-Fi blocks other devices?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes for the nearby Wi-Fi hotspot check: many cheap spy cameras broadcast their own hotspot, and RoomSweep identifies camera hotspot names and camera chip makers from radio MAC addresses without joining any network. The local-network check will only see the router when guests are isolated, and the app tells you when that happens." } },
+    { "@type": "Question", "name": "Is RoomSweep free and private?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. RoomSweep is free, open source under the MIT license, has no ads, no accounts and no analytics, and everything runs on your phone. It never uploads anything or reads your location." } },
+    { "@type": "Question", "name": "What should I do if I find a hidden camera?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Do not touch or remove it. Photograph it and where it points, leave or cover it, ask for a different room, and report it to the property manager or platform and to local police." } }
+  ]
+}
+</script>
+<style>
+  :root{--ink:#0B0F14;--panel:#141B23;--hi:#1C2631;--sig:#39FF88;--amber:#FFB020;--paper:#E6EDF3;--muted:#8A99A8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--paper);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+  a{color:var(--sig)}
+  .wrap{max-width:960px;margin:0 auto;padding:0 22px}
+  header{padding:64px 0 40px}
+  .brand{color:var(--sig);font-weight:700;letter-spacing:.14em;font-size:14px;display:flex;align-items:center;gap:10px}
+  .brand:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--sig)}
+  h1{font-size:clamp(34px,6vw,56px);line-height:1.1;margin:18px 0 14px;font-weight:800}
+  .lede{color:var(--muted);font-size:19px;max-width:640px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 10px}
+  .btn{display:inline-block;padding:14px 22px;border-radius:12px;font-weight:700;text-decoration:none}
+  .btn.primary{background:var(--sig);color:var(--ink)}
+  .btn.ghost{border:1px solid var(--hi);color:var(--paper)}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .tags span{background:#14281D;color:var(--sig);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+  h2{font-size:28px;margin:56px 0 16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .card{background:var(--panel);border-radius:16px;padding:20px}
+  .card h3{margin:0 0 6px;font-size:18px}
+  .card p{margin:0;color:var(--muted);font-size:15px}
+  ol li{margin:8px 0}
+  .note{background:var(--panel);border-left:4px solid var(--amber);border-radius:12px;padding:16px 20px;color:var(--muted)}
+  details{background:var(--panel);border-radius:12px;padding:14px 18px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p{color:var(--muted);margin:10px 0 2px}
+  footer{color:var(--muted);font-size:14px;padding:48px 0 60px;border-top:1px solid var(--hi);margin-top:64px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">ROOMSWEEP</div>
+  <h1>Free hidden camera detector for Android</h1>
+  <p class="lede">Check your hotel room or Airbnb for spy cameras in about 10 minutes. RoomSweep combines Wi-Fi, network, Bluetooth, lens-reflection and infrared checks, so it catches more than any single method.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Zeshan495/roomsweep/releases/latest">Download the APK</a>
+    <a class="btn ghost" href="https://github.com/Zeshan495/roomsweep">View source on GitHub</a>
+  </div>
+  <div class="tags"><span>Free &amp; open source</span><span>No ads</span><span>No tracking</span><span>Android 8.0+</span></div>
+</header>
+
+<main>
+<section>
+  <h2>How RoomSweep finds hidden cameras</h2>
+  <div class="grid">
+    <div class="card"><h3>Nearby Wi-Fi hotspots</h3><p>Many cheap spy cameras broadcast their own hotspot. RoomSweep flags camera network names and identifies camera chip makers from each radio's MAC address, using an offline list of 930+ IEEE prefixes. This works even when hotel Wi-Fi isolates guests.</p></div>
+    <div class="card"><h3>Devices on your Wi-Fi</h3><p>Uses ONVIF, UPnP, mDNS and the XMEye and Dahua discovery protocols, then sweeps camera ports with a real RTSP video-stream handshake and reads web-panel banners.</p></div>
+    <div class="card"><h3>Bluetooth sweep</h3><p>Flags devices with camera names and the manufacturer IDs of camera-module makers. Signal strength shows roughly how close a device is.</p></div>
+    <div class="card"><h3>Lens finder</h3><p>Blinks the flashlight and circles points that reflect only when the flash is on, which is how a lens behaves. Lamps and LEDs are marked separately.</p></div>
+    <div class="card"><h3>Infrared finder</h3><p>Night-vision cameras use infrared LEDs you can't see. In a dark room, your phone camera can often pick them up.</p></div>
+    <div class="card"><h3>Room checklist</h3><p>Covers the places cameras are actually found, such as smoke detectors, clocks, USB chargers and mirrors, and what to do if you find one.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>How to check a hotel room for hidden cameras</h2>
+  <ol>
+    <li>Join the room Wi-Fi and run the <strong>Full room scan</strong>. It takes about 20 to 60 seconds.</li>
+    <li>Turn the lights off and sweep slowly with the <strong>lens finder</strong>.</li>
+    <li>Keep the room dark and use the <strong>infrared finder</strong>. Test it with a TV remote first.</li>
+    <li>Go through the <strong>physical checklist</strong>, and unplug any device you can't explain.</li>
+  </ol>
+  <p class="note">No app can prove a room is camera-free. A camera that records to an SD card and has no radio can only be found by looking. RoomSweep says clearly what each check can and can't see.</p>
+</section>
+
+<section>
+  <h2>Frequently asked questions</h2>
+  <details><summary>Can my phone detect hidden cameras?</summary><p>Partly. A phone can find many cameras that use Wi-Fi or Bluetooth, spot a lens reflection with the flashlight, and sometimes see infrared night-vision light. A well-hidden camera that records to an SD card needs a careful visual search.</p></details>
+  <details><summary>How do I find hidden cameras in an Airbnb?</summary><p>Use the same steps as for a hotel. Also check the listing and house rules: on many platforms, hosts must disclose indoor security cameras or are banned from having them. Report anything you find to the platform.</p></details>
+  <details><summary>Does it work if the hotel Wi-Fi blocks other devices?</summary><p>Yes. The nearby-hotspot check doesn't join any network. The local-network check will only see the router when guests are isolated, and RoomSweep tells you when this happens.</p></details>
+  <details><summary>Is RoomSweep free and private?</summary><p>Yes. It's MIT-licensed and open source, with no ads, accounts or analytics. Everything runs on your phone, and it never reads your location.</p></details>
+  <details><summary>Is it on the Google Play Store?</summary><p>Not yet. Install the APK from GitHub Releases and allow "Install unknown apps" for your browser when Android asks.</p></details>
+  <details><summary>What should I do if I find a camera?</summary><p>Don't touch or remove it. Photograph it and the direction it points, then cover it or leave. Ask for another room, and report it to the property and to local police.</p></details>
+</section>
+</main>
+
+<footer>
+  RoomSweep · open source under the MIT license · <a href="https://github.com/Zeshan495/roomsweep">GitHub</a> · <a href="https://github.com/Zeshan495/roomsweep/issues">Report a problem</a>
+</footer>
+</div>
+</body>
+</html>
