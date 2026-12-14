@@ -48,7 +48,7 @@ import com.roomsweep.app.ui.openSystemSettings
 import com.roomsweep.app.ui.rememberPermissionGate
 
 @Composable
-fun BluetoothScreen(onBack: () -> Unit, vm: BluetoothViewModel = viewModel()) {
+fun BluetoothScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: BluetoothViewModel = viewModel()) {
     val gate = rememberPermissionGate(BleScanner.PERMISSIONS)
     ToolScaffold("Bluetooth sweep", onBack) { pad ->
         Box(
@@ -63,14 +63,14 @@ fun BluetoothScreen(onBack: () -> Unit, vm: BluetoothViewModel = viewModel()) {
                     gate,
                 )
             } else {
-                BluetoothContent(vm)
+                BluetoothContent(vm, onOpen)
             }
         }
     }
 }
 
 @Composable
-private fun BluetoothContent(vm: BluetoothViewModel) {
+private fun BluetoothContent(vm: BluetoothViewModel, onOpen: (String) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     OnResume { vm.refreshProblem() }
@@ -115,7 +115,11 @@ private fun BluetoothContent(vm: BluetoothViewModel) {
 
         if (s.list.isNotEmpty()) {
             item { SectionLabel("${s.list.size} devices · $flagged flagged") }
-            items(s.list, key = { it.obs.address }) { d -> DeviceRow(d) }
+            items(s.list, key = { it.obs.address }) { d ->
+                DeviceRow(d) {
+                    onOpen(com.roomsweep.app.Routes.find(com.roomsweep.app.core.FindTarget(com.roomsweep.app.core.TargetKind.BLE, d.obs.address, d.obs.name ?: d.kind ?: "Unnamed device")))
+                }
+            }
         } else if (s.scanned && s.error == null) {
             item { Text("No Bluetooth devices heard.", color = Muted) }
         }
@@ -135,7 +139,7 @@ private fun BluetoothContent(vm: BluetoothViewModel) {
 }
 
 @Composable
-private fun DeviceRow(d: BleAssessment) {
+private fun DeviceRow(d: BleAssessment, onFind: () -> Unit) {
     val color = levelColor(d.level)
     Column(
         Modifier
@@ -156,5 +160,6 @@ private fun DeviceRow(d: BleAssessment) {
         }
         Text("${d.obs.address} · ${proximity(d.obs.rssi)}", color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
         d.reasons.forEach { Text("• $it", color = color, fontSize = 13.sp, lineHeight = 18.sp) }
+        if (d.level != Level.LOW) com.roomsweep.app.find.FindItButton(onFind)
     }
 }

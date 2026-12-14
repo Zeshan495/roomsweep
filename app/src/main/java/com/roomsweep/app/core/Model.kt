@@ -19,6 +19,8 @@ data class Finding(
     val title: String,
     val subtitle: String,
     val reasons: List<String>,
+    /** What the "Find it" screen should track for this finding. */
+    val target: FindTarget? = null,
 )
 
 /** Rough, honest distance wording for a received signal strength. */

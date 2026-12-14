@@ -189,6 +189,9 @@ object HostScoring {
     }
 
     fun toFindings(devices: List<LanDevice>): List<Finding> = devices.filter { it.level != Level.LOW }.map {
-        Finding(Source.NETWORK, it.level, it.label, it.ip + (it.vendor?.let { v -> " · $v" } ?: ""), it.evidence)
+        Finding(
+            Source.NETWORK, it.level, it.label, it.ip + (it.vendor?.let { v -> " · $v" } ?: ""), it.evidence,
+            FindTarget(TargetKind.LAN, it.ip, it.label, it.openPorts.map { p -> p.first }),
+        )
     }
 }

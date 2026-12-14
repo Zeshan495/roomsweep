@@ -79,6 +79,7 @@ object BleAnalyzer {
         Finding(
             Source.BLUETOOTH, it.level, it.obs.name ?: it.kind ?: "Unnamed device",
             "${it.obs.address} · ${it.obs.rssi} dBm", it.reasons,
+            FindTarget(TargetKind.BLE, it.obs.address, it.obs.name ?: it.kind ?: "Unnamed device"),
         )
     }
 }

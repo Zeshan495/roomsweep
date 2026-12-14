@@ -139,7 +139,7 @@ fun FullScanScreen(onBack: () -> Unit, onOpen: (String) -> Unit, vm: FullScanVie
                     val list = report.findings.filter { it.source == src }
                     if (list.isEmpty()) continue
                     item(key = "h-${src.name}") { SectionLabel(src.label, Modifier.padding(top = 6.dp)) }
-                    items(list) { FindingCard(it) }
+                    items(list) { f -> FindingCard(f, onFind = { t -> onOpen(Routes.find(t)) }) }
                 }
                 item { SectionLabel("Checks", Modifier.padding(top = 6.dp)) }
                 items(report.checks) { c ->
@@ -155,6 +155,17 @@ fun FullScanScreen(onBack: () -> Unit, onOpen: (String) -> Unit, vm: FullScanVie
                         Text(c.summary, color = if (c.ran) Muted else Amber, fontSize = 13.sp)
                         if (c.ran && c.note != null) Text(c.note, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
                     }
+                }
+                item {
+                    SecondaryButton("Share this report", {
+                        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_SUBJECT, "RoomSweep room scan $stamp")
+                            putExtra(android.content.Intent.EXTRA_TEXT, report.toShareText(stamp))
+                        }
+                        runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Share report")) }
+                    })
                 }
                 item { SectionLabel("Next: the manual sweep", Modifier.padding(top = 6.dp)) }
                 item { PrimaryButton("Lens finder (step 2)", { onOpen(Routes.LENS) }) }
@@ -206,7 +217,7 @@ private fun StepRow(title: String, step: StepUi) {
 }
 
 @Composable
-fun FindingCard(f: Finding) {
+fun FindingCard(f: Finding, onFind: ((com.roomsweep.app.core.FindTarget) -> Unit)? = null) {
     val color = levelColor(f.level)
     Column(
         Modifier
@@ -222,5 +233,7 @@ fun FindingCard(f: Finding) {
         }
         Text(f.subtitle, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
         f.reasons.forEach { Text("• $it", fontSize = 13.sp, lineHeight = 18.sp, color = if (f.level == Level.HIGH) Danger.copy(alpha = 0.95f) else androidx.compose.ui.graphics.Color.Unspecified) }
+        val t = f.target
+        if (t != null && onFind != null) com.roomsweep.app.find.FindItButton { onFind(t) }
     }
 }

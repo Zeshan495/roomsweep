@@ -44,7 +44,7 @@ import com.roomsweep.app.ui.levelColor
 import com.roomsweep.app.ui.levelLabel
 
 @Composable
-fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
+fun NetworkScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: NetworkViewModel = viewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     OnResume { vm.refreshLink() }
     val high = s.devices.count { it.level == Level.HIGH }
@@ -129,7 +129,11 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
 
             if (s.devices.isNotEmpty()) {
                 item { SectionLabel("${s.devices.size} devices found") }
-                items(s.devices, key = { it.ip }) { DeviceCard(it) }
+                items(s.devices, key = { it.ip }) { d ->
+                    DeviceCard(d) {
+                        onOpen(com.roomsweep.app.Routes.find(com.roomsweep.app.core.FindTarget(com.roomsweep.app.core.TargetKind.LAN, d.ip, d.label, d.openPorts.map { it.first })))
+                    }
+                }
             }
 
             item {
@@ -149,7 +153,7 @@ fun NetworkScreen(onBack: () -> Unit, vm: NetworkViewModel = viewModel()) {
 }
 
 @Composable
-private fun DeviceCard(d: LanDevice) {
+private fun DeviceCard(d: LanDevice, onFind: () -> Unit) {
     val color = levelColor(d.level)
     Column(
         Modifier
@@ -171,5 +175,6 @@ private fun DeviceCard(d: LanDevice) {
             )
         }
         d.evidence.forEach { Text("• $it", fontSize = 13.sp, lineHeight = 18.sp) }
+        if (!d.isGateway && d.level != Level.LOW) com.roomsweep.app.find.FindItButton(onFind)
     }
 }

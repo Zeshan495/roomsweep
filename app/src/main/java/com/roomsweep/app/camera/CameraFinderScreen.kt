@@ -1,6 +1,25 @@
 package com.roomsweep.app.camera
 
 import android.Manifest
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import androidx.camera.core.FocusMeteringAction
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.compose.LifecycleStartEffect
+import com.roomsweep.app.core.DetectorStatus
+import com.roomsweep.app.ui.SecondaryButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -92,18 +111,27 @@ fun CameraFinderScreen(mode: FinderMode, onBack: () -> Unit) {
 private fun FinderContent(mode: FinderMode) {
     val ctx = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val lens = mode == FinderMode.LENS
     var useFront by remember { mutableStateOf(!lens) }
     var torchOn by remember { mutableStateOf(lens) }
     var blink by remember { mutableStateOf(lens) }
     var sensitivity by remember { mutableFloatStateOf(0.5f) }
     var spots by remember { mutableStateOf<List<Spot>>(emptyList()) }
+    var status by remember { mutableStateOf(DetectorStatus()) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var hasFlash by remember { mutableStateOf(true) }
     var cameraError by remember { mutableStateOf<String?>(null) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var maxZoom by remember { mutableFloatStateOf(1f) }
+    var focusAt by remember { mutableStateOf<Offset?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
 
     val detector = remember { GlintDetector() }
     val clock = remember { BlinkClock() }
+    val motion = remember { MotionTracker(ctx) }
+    val zoomRef = remember { AtomicReference(1f) }
     val executor = remember { Executors.newSingleThreadExecutor() }
     val mainExecutor = remember { ContextCompat.getMainExecutor(ctx) }
     val previewView = remember {
@@ -116,18 +144,29 @@ private fun FinderContent(mode: FinderMode) {
     }
     // Read by the analysis thread.
     val blinking = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 70) }.getOrNull() }
 
     LaunchedEffect(sensitivity) { detector.sensitivity = sensitivity }
 
-    // Declared before the camera effect so it is disposed after the camera is unbound.
+    // Declared before the camera effect so they are disposed after the camera is unbound.
     DisposableEffect(Unit) {
-        onDispose { executor.shutdown() }
+        onDispose {
+            executor.shutdown()
+            tone?.release()
+        }
+    }
+    // Gyroscope only while the screen is visible.
+    LifecycleStartEffect(Unit) {
+        motion.start()
+        onStopOrDispose { motion.stop() }
     }
 
     DisposableEffect(lifecycleOwner, useFront) {
         detector.reset()
         spots = emptyList()
         cameraError = null
+        zoom = 1f
+        zoomRef.set(1f)
         var disposed = false
         val future = ProcessCameraProvider.getInstance(ctx)
         future.addListener({
@@ -147,18 +186,25 @@ private fun FinderContent(mode: FinderMode) {
             val mirror = useFront
             analysis.setAnalyzer(executor) { img ->
                 val result = try {
+                    val m = motion.nextFrame(zoomRef.get())
                     if (blinking.get()) {
                         val settling = clock.settling()
-                        detector.analyze(img.toLumaFrame(), mirror, LightPhase(clock.phaseId, clock.on), settling)
+                        detector.analyze(img.toLumaFrame(), mirror, LightPhase(clock.phaseId, clock.on), settling, m)
                     } else {
-                        detector.analyze(img.toLumaFrame(), mirror)
+                        detector.analyze(img.toLumaFrame(), mirror, motion = m)
                     }
                 } catch (e: Exception) {
                     emptyList()
                 } finally {
                     img.close()
                 }
-                mainExecutor.execute { if (!disposed) spots = result }
+                val st = detector.status
+                mainExecutor.execute {
+                    if (!disposed) {
+                        spots = result
+                        status = st
+                    }
+                }
             }
             try {
                 provider.unbindAll()
@@ -169,6 +215,7 @@ private fun FinderContent(mode: FinderMode) {
                 }
                 val cam = provider.bindToLifecycle(lifecycleOwner, selector, preview, analysis)
                 hasFlash = cam.cameraInfo.hasFlashUnit()
+                maxZoom = (cam.cameraInfo.zoomState.value?.maxZoomRatio ?: 1f).coerceIn(1f, 8f)
                 // Darken the picture in lens mode: retro-reflections stay saturated, everything else dims.
                 val exposure = cam.cameraInfo.exposureState
                 if (lens && !useFront && exposure.isExposureCompensationSupported) {
@@ -221,8 +268,25 @@ private fun FinderContent(mode: FinderMode) {
         }
     }
 
+    // Hide the focus ring after a moment, and messages after a while.
+    LaunchedEffect(focusAt) { if (focusAt != null) { delay(1200); focusAt = null } }
+    LaunchedEffect(message) { if (message != null) { delay(4000); message = null } }
+
     val reflections = spots.count { it.kind == SpotKind.REFLECTION || it.kind == SpotKind.POINT }
+    val confirmed = spots.count { it.confirmed }
+    val infrared = spots.count { it.infrared }
     val lights = spots.count { it.kind == SpotKind.LIGHT }
+
+    // Vibrate and beep when something new worth inspecting appears.
+    val alertLevel = if (lens) confirmed * 10 + reflections else infrared * 10 + reflections
+    var lastAlert by remember { mutableIntStateOf(0) }
+    LaunchedEffect(alertLevel) {
+        if (alertLevel > lastAlert) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            tone?.startTone(if (alertLevel >= 10) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP, 120)
+        }
+        lastAlert = alertLevel
+    }
 
     Column(
         Modifier
@@ -236,29 +300,67 @@ private fun FinderContent(mode: FinderMode) {
                 .background(Ink)
         ) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(camera) {
+                        detectTapGestures { pos ->
+                            val cam = camera ?: return@detectTapGestures
+                            focusAt = pos
+                            val point = previewView.meteringPointFactory.createPoint(pos.x, pos.y)
+                            runCatching {
+                                cam.cameraControl.startFocusAndMetering(
+                                    FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF).build()
+                                )
+                            }
+                        }
+                    }
+            ) {
                 val r = 26.dp.toPx()
+                val label = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    textSize = 13.sp.toPx()
+                    isFakeBoldText = true
+                }
                 spots.forEach { sp ->
                     val c = Offset(sp.x * size.width, sp.y * size.height)
-                    if (sp.kind == SpotKind.LIGHT) {
-                        drawCircle(Amber, radius = r * 0.7f, center = c, style = Stroke(width = 2.dp.toPx()), alpha = 0.8f)
-                    } else {
-                        drawCircle(Danger.copy(alpha = 0.25f * sp.confidence), radius = r, center = c)
-                        drawCircle(Danger, radius = r, center = c, style = Stroke(width = 3.dp.toPx()))
-                        drawCircle(Danger, radius = r * 1.6f, center = c, style = Stroke(width = 1.dp.toPx()), alpha = 0.6f)
+                    when {
+                        sp.infrared -> {
+                            drawCircle(Infrared.copy(alpha = 0.22f), radius = r * 0.8f, center = c)
+                            drawCircle(Infrared, radius = r * 0.8f, center = c, style = Stroke(width = 2.5.dp.toPx()))
+                            label.color = Infrared.toArgb()
+                            drawContext.canvas.nativeCanvas.drawText("IR", c.x + r, c.y - r * 0.6f, label)
+                        }
+                        sp.kind == SpotKind.LIGHT -> {
+                            drawCircle(Amber, radius = r * 0.7f, center = c, style = Stroke(width = 2.dp.toPx()), alpha = 0.8f)
+                        }
+                        sp.confirmed -> {
+                            drawCircle(Danger.copy(alpha = 0.35f), radius = r, center = c)
+                            drawCircle(Danger, radius = r, center = c, style = Stroke(width = 4.dp.toPx()))
+                            drawCircle(Danger, radius = r * 1.7f, center = c, style = Stroke(width = 2.dp.toPx()))
+                            label.color = Danger.toArgb()
+                            drawContext.canvas.nativeCanvas.drawText("LENS?", c.x + r * 1.2f, c.y - r * 1.1f, label)
+                        }
+                        else -> {
+                            drawCircle(Danger.copy(alpha = 0.25f * sp.confidence), radius = r, center = c)
+                            drawCircle(Danger, radius = r, center = c, style = Stroke(width = 3.dp.toPx()))
+                            drawCircle(Danger, radius = r * 1.6f, center = c, style = Stroke(width = 1.dp.toPx()), alpha = 0.6f)
+                        }
                     }
                 }
+                focusAt?.let { drawCircle(Signal, radius = 34.dp.toPx(), center = it, style = Stroke(width = 1.5.dp.toPx())) }
             }
-            val status = when {
+            val headline = when {
                 cameraError != null -> cameraError ?: ""
-                reflections > 0 && lens -> "$reflections possible lens${if (reflections > 1) "es" else ""}"
+                lens && confirmed > 0 -> "$confirmed likely lens${if (confirmed > 1) "es" else ""} — inspect now"
+                lens && reflections > 0 -> "$reflections possible lens${if (reflections > 1) "es" else ""}"
+                !lens && infrared > 0 -> "$infrared infrared-like point${if (infrared > 1) "s" else ""}"
                 reflections > 0 -> "$reflections bright point${if (reflections > 1) "s" else ""}"
                 lights > 0 -> "$lights light source${if (lights > 1) "s" else ""} (amber)"
                 else -> "Scanning…"
             }
             Text(
-                status,
-                color = if (reflections > 0 || cameraError != null) Danger else Signal,
+                headline,
+                color = if (reflections > 0 || infrared > 0 || cameraError != null) Danger else Signal,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -267,6 +369,28 @@ private fun FinderContent(mode: FinderMode) {
                     .background(Ink.copy(alpha = 0.7f))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
+            // Live tips about scanning conditions.
+            val hint = when {
+                status.moving -> "Hold steady — moving too fast"
+                lens && status.tooBright -> "Too bright — turn the room lights off"
+                lens && reflections > 0 && confirmed == 0 && motion.available -> "Step sideways a little to confirm"
+                message != null -> message
+                else -> null
+            }
+            if (hint != null) {
+                Text(
+                    hint,
+                    color = Amber,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(12.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Ink.copy(alpha = 0.75f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         }
 
         Column(
@@ -312,6 +436,23 @@ private fun FinderContent(mode: FinderMode) {
                 )
             }
 
+            if (maxZoom > 1.05f) {
+                Column {
+                    Text("Zoom  ${"%.1f".format(zoom)}×", fontWeight = FontWeight.SemiBold)
+                    Slider(
+                        value = zoom,
+                        onValueChange = { z ->
+                            zoom = z
+                            zoomRef.set(z)
+                            camera?.cameraControl?.setZoomRatio(z)
+                        },
+                        valueRange = 1f..maxZoom,
+                        colors = SliderDefaults.colors(thumbColor = Signal, activeTrackColor = Signal, inactiveTrackColor = PanelHi),
+                    )
+                    Text("Zoom in 2–3× on a suspicious object from across the room. Tap the picture to focus.", color = Muted, fontSize = 13.sp)
+                }
+            }
+
             Column {
                 Text("Sensitivity", fontWeight = FontWeight.SemiBold)
                 Slider(
@@ -322,6 +463,21 @@ private fun FinderContent(mode: FinderMode) {
                 Text("Raise it in a dark room; lower it if you see false alarms.", color = Muted, fontSize = 13.sp)
             }
 
+            SecondaryButton("Save photo of this view (evidence)", {
+                val frame = previewView.bitmap
+                if (frame == null) {
+                    message = "Couldn't capture the picture — try again"
+                } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    message = "Saving needs Android 10+ — take a screenshot instead"
+                } else {
+                    val snapshot = spots
+                    scope.launch {
+                        val uri = withContext(Dispatchers.IO) { Evidence.save(ctx, frame, snapshot) }
+                        message = if (uri != null) "Saved to Pictures/RoomSweep" else "Couldn't save the photo"
+                    }
+                }
+            })
+
             if (lens) {
                 InfoPanel(accent = Signal) {
                     Text("How to sweep", fontWeight = FontWeight.SemiBold)
@@ -329,11 +485,12 @@ private fun FinderContent(mode: FinderMode) {
                         "1. Turn the room lights off and close the curtains.\n" +
                             "2. Hold the phone at eye level; keep Blink on. The flash and camera sit side by side, which is exactly the angle a lens reflects back to.\n" +
                             "3. Pan slowly, pausing 2–3 seconds on each smoke detector, clock, charger, TV, vent, frame and mirror, from 1–3 metres away.\n" +
-                            "4. Red circles blink with the flash — like a lens. Amber circles are lights that stay on. Walk closer and look with your own eyes at every red one: a lens looks like a tiny dark pupil that glints.",
+                            "4. When a red circle appears, keep it in view and take a small step to the side. A real lens keeps reflecting from a new angle and turns into a solid \"LENS?\" marker; a shiny screw or glossy surface stops glinting.\n" +
+                            "5. Walk up to every LENS? marker and look with your own eyes: a lens looks like a tiny dark pupil that glints.",
                         color = Muted, fontSize = 14.sp, lineHeight = 21.sp,
                     )
                     Text(
-                        "Shiny screws, glass and plastic can also glint. A glint that stays on the same spot of an object as you move sideways is the one to inspect.",
+                        "Red = blinks with the flash (lens-like). Amber = a light that stays on. The app vibrates when something new appears.",
                         color = Muted, fontSize = 13.sp,
                     )
                 }
@@ -351,7 +508,8 @@ private fun FinderContent(mode: FinderMode) {
                     Text("How to sweep", fontWeight = FontWeight.SemiBold)
                     Text(
                         "Make the room as dark as possible, then slowly pan around. Night-vision cameras show up as small " +
-                            "purple or white dots that your eyes can't see. Standby LEDs of TVs and chargers also show up — check what each one is.",
+                            "purple or white dots that your eyes can't see — often several in a ring around the lens. " +
+                            "Purple \"IR\" markers mean a purple tint or a ring of dots. Standby LEDs of TVs and chargers also show up — check what each one is.",
                         color = Muted, fontSize = 14.sp, lineHeight = 21.sp,
                     )
                 }
@@ -359,6 +517,9 @@ private fun FinderContent(mode: FinderMode) {
         }
     }
 }
+
+/** Colour used for infrared-like points. */
+private val Infrared = androidx.compose.ui.graphics.Color(0xFFC77DFF)
 
 @Composable
 private fun chipColors() = FilterChipDefaults.filterChipColors(

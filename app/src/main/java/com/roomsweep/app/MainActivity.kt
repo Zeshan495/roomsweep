@@ -1,14 +1,20 @@
 package com.roomsweep.app
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.roomsweep.app.core.FindTarget
+import com.roomsweep.app.core.TargetKind
+import com.roomsweep.app.find.FindItScreen
 import com.roomsweep.app.bluetooth.BluetoothScreen
 import com.roomsweep.app.camera.CameraFinderScreen
 import com.roomsweep.app.camera.FinderMode
@@ -42,6 +48,10 @@ object Routes {
     const val MAGNET = "magnet"
     const val BLUETOOTH = "bluetooth"
     const val CHECKLIST = "checklist"
+    const val FIND = "find/{kind}/{id}?name={name}&ports={ports}"
+
+    fun find(t: FindTarget): String =
+        "find/${t.kind.name}/${Uri.encode(t.id)}?name=${Uri.encode(t.name)}&ports=${t.ports.joinToString(",")}"
 }
 
 /** Navigates without stacking duplicate screens when a button is tapped twice. */
@@ -59,12 +69,31 @@ fun AppNav() {
     NavHost(navController = nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) { HomeScreen(onOpen = open) }
         composable(Routes.FULL_SCAN) { FullScanScreen(onBack = back, onOpen = open) }
-        composable(Routes.WIFI) { WifiScreen(onBack = back) }
-        composable(Routes.NETWORK) { NetworkScreen(onBack = back) }
+        composable(Routes.WIFI) { WifiScreen(onBack = back, onOpen = open) }
+        composable(Routes.NETWORK) { NetworkScreen(onBack = back, onOpen = open) }
         composable(Routes.LENS) { CameraFinderScreen(mode = FinderMode.LENS, onBack = back) }
         composable(Routes.IR) { CameraFinderScreen(mode = FinderMode.INFRARED, onBack = back) }
         composable(Routes.MAGNET) { MagnetScreen(onBack = back) }
-        composable(Routes.BLUETOOTH) { BluetoothScreen(onBack = back) }
+        composable(Routes.BLUETOOTH) { BluetoothScreen(onBack = back, onOpen = open) }
         composable(Routes.CHECKLIST) { ChecklistScreen(onBack = back) }
+        composable(
+            Routes.FIND,
+            arguments = listOf(
+                navArgument("kind") { type = NavType.StringType },
+                navArgument("id") { type = NavType.StringType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" },
+                navArgument("ports") { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { entry ->
+            val args = entry.arguments
+            val kind = runCatching { TargetKind.valueOf(args?.getString("kind").orEmpty()) }.getOrDefault(TargetKind.LAN)
+            val target = FindTarget(
+                kind = kind,
+                id = args?.getString("id").orEmpty(),
+                name = args?.getString("name").orEmpty().ifBlank { "Device" },
+                ports = args?.getString("ports").orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() },
+            )
+            FindItScreen(target = target, onBack = back, onOpen = open)
+        }
     }
 }

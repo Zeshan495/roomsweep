@@ -32,12 +32,25 @@ RoomSweep helps travellers check a hotel room or rental for hidden cameras. It r
 | **Devices on this Wi-Fi** | **ONVIF WS-Discovery** (the IP-camera standard), **UPnP/SSDP** device descriptions, **mDNS/Bonjour** (`_rtsp`, `_axis-video`, HomeKit camera category), and the **XMEye/Xiongmai** and **Dahua** broadcast search protocols used by most cheap cameras and DVRs. It then runs a TCP sweep of the subnet (up to a /22) on camera ports: RTSP 554/8554, ONVIF 8899, Dahua 37777, XMEye 34567, Hikvision 8000, RTMP 1935, Reolink 9000, Tuya 6668, and web 80/81/8080/5000. It performs a real **RTSP handshake** and reads web-panel banners and titles. | Cameras on the same network answer these protocols. Android 10+ hides the ARP table, so presence is inferred from TCP replies (a refused connection also proves a host). The scan is bound to the Wi-Fi network even when Android prefers mobile data, which happens before you log in to a captive portal. |
 | **Bluetooth** | Camera names. Also flags manufacturer IDs and service UUIDs of camera-module makers from the Bluetooth SIG lists: Tuya, Espressif, Wyze, and Imilab (the maker of Xiaomi cameras). | Many cheap cameras use a BLE chip for setup. This is a supporting check. |
 
-The report shows each finding with its evidence, approximate distance (from signal strength), checks that could not run and how to fix them (location off, Bluetooth off, not on Wi-Fi, and so on), and what to do next.
+The report shows each finding with its evidence, can be **shared as text** (to send to the property, the platform or the police), and shows approximate distance (from signal strength), checks that could not run and how to fix them (location off, Bluetooth off, not on Wi-Fi, and so on), and what to do next.
+
+## Find it: locate a suspicious device
+
+Tap **◎ Find it** on any flagged result:
+
+* **Wi-Fi hotspot or Bluetooth device.** You get a live signal meter with Geiger-counter beeps that speed up as you get closer. It shows ▲ getting closer / ▼ moving away arrows, the strongest reading so far, and a plain-language distance ("within about 1 m"). Readings are median-filtered so single noisy samples don't fool you. Turn slowly in a circle (your body blocks the signal), walk toward the strongest direction, then search everything within arm's reach.
+  * Android normally allows only 4 Wi-Fi scans every 2 minutes. For a live Wi-Fi meter, turn off **Developer options → Wi-Fi scan throttling** during the sweep. The app explains how and links straight to it.
+* **Device on the hotel Wi-Fi.** The phone can't measure that device's signal, so RoomSweep runs the **unplug test**. It checks every 1.5 s whether the device still answers, shows ONLINE / OFFLINE, and logs the exact time it drops off. Unplug items one at a time; the one that makes it go offline is the camera. Battery-powered cameras won't drop off, so use the lens finder for those.
 
 ## Steps 2–4: Guided manual sweep
 
-* **Lens finder.** Uses the back camera with the flashlight **blinking**. A hidden lens bounces the flash straight back to the phone, because the flash sits right next to the phone's camera. A point that appears with the flash and disappears without it is circled red. Lamps and LEDs stay on in both phases and are circled amber, which removes the main source of false alarms. Exposure is lowered so only retro-reflections stay saturated. Small size, contrast against the surroundings, shape and persistence filters reject glossy surfaces.
-* **Night-vision IR finder.** Detects small bright points in a dark room. It includes a TV-remote test first, because most modern phones filter infrared.
+* **Lens finder.** Uses the back camera with the flashlight **blinking**. The flash sits right next to the camera lens, so a hidden lens bounces it straight back. Three checks separate real lenses from everything else that shines:
+  1. **Flash difference.** Each flash-on frame is compared with the most recent flash-off frame. A lens is bright only with the flash (red circle); lamps, LEDs and lit glossy surfaces are bright in both (amber, never red). The comparison follows the scene with the gyroscope, so it still works while you pan.
+  2. **Motion tracking.** The gyroscope keeps each point's identity while you move. Frames taken while turning fast, which are blurred, are skipped, and the app tells you to hold steady.
+  3. **Viewpoint check.** A camera lens keeps reflecting over a range of angles, while a shiny screw or glossy surface glints only at one exact angle. A point that blinks with the flash in 3+ cycles **and** keeps reflecting after you step sideways (4°+ change in viewing angle) becomes a solid **LENS?** marker, with a vibration and a beep.
+
+  Exposure is lowered so only retro-reflections stay saturated, and size, contrast and shape filters reject glossy areas and streaks. Extra controls: **zoom up to 8×** for objects across the room, **tap to focus**, a "turn the lights off" warning in bright rooms, and **Save photo (evidence)**. That saves the current view with the markers and a timestamp to *Pictures/RoomSweep* (Android 10+).
+* **Night-vision IR finder.** Detects small bright points in a dark room. Points with a **purple tint** or arranged as a **ring of several dots** (typical night-vision LED arrays) get a purple **IR** marker. It includes a TV-remote test first, because most modern phones filter infrared.
 * **Physical checklist.** Covers the places cameras are actually found, the mirror test, and what to do if you find one.
 * Optional **magnetic sweep**. A close-range magnetometer reading. It calibrates with a median baseline, is insensitive to rotation, pauses when you leave the screen, and shows honest limits.
 

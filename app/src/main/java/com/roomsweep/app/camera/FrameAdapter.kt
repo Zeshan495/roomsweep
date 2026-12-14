@@ -1,11 +1,22 @@
 package com.roomsweep.app.camera
 
 import androidx.camera.core.ImageProxy
+import com.roomsweep.app.core.ChromaPlanes
 import com.roomsweep.app.core.LumaFrame
 
-/** Wraps the Y plane of a CameraX YUV_420_888 frame without copying it. */
+/** Wraps the planes of a CameraX YUV_420_888 frame without copying them. */
 fun ImageProxy.toLumaFrame(): LumaFrame {
     val y = planes[0]
+    val chroma = if (planes.size >= 3) {
+        ChromaPlanes(
+            u = planes[1].buffer,
+            v = planes[2].buffer,
+            rowStride = planes[1].rowStride,
+            pixelStride = planes[1].pixelStride,
+        )
+    } else {
+        null
+    }
     return LumaFrame(
         buffer = y.buffer,
         width = width,
@@ -13,6 +24,7 @@ fun ImageProxy.toLumaFrame(): LumaFrame {
         rowStride = y.rowStride,
         pixelStride = y.pixelStride,
         rotationDegrees = imageInfo.rotationDegrees,
+        chroma = chroma,
     )
 }
 

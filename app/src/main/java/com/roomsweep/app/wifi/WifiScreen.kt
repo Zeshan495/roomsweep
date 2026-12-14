@@ -49,7 +49,7 @@ import com.roomsweep.app.ui.openSystemSettings
 import com.roomsweep.app.ui.rememberPermissionGate
 
 @Composable
-fun WifiScreen(onBack: () -> Unit, vm: WifiViewModel = viewModel()) {
+fun WifiScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: WifiViewModel = viewModel()) {
     val gate = rememberPermissionGate(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     ToolScaffold("Nearby Wi-Fi networks", onBack) { pad ->
         Box(
@@ -65,14 +65,14 @@ fun WifiScreen(onBack: () -> Unit, vm: WifiViewModel = viewModel()) {
                     gate,
                 )
             } else {
-                WifiContent(vm)
+                WifiContent(vm, onOpen)
             }
         }
     }
 }
 
 @Composable
-private fun WifiContent(vm: WifiViewModel) {
+private fun WifiContent(vm: WifiViewModel, onOpen: (String) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     OnResume { vm.refreshProblem() }
@@ -128,7 +128,11 @@ private fun WifiContent(vm: WifiViewModel) {
                 }
             }
             item { SectionLabel("${s.list.size} networks · $flagged flagged") }
-            items(s.list, key = { it.ap.bssid }) { ApRow(it) }
+            items(s.list, key = { it.ap.bssid }) { a ->
+                ApRow(a) {
+                    onOpen(com.roomsweep.app.Routes.find(com.roomsweep.app.core.FindTarget(com.roomsweep.app.core.TargetKind.WIFI_AP, a.ap.bssid, a.displayName)))
+                }
+            }
         }
         item {
             InfoPanel(Modifier.padding(top = 8.dp, bottom = 24.dp)) {
@@ -146,7 +150,7 @@ private fun WifiContent(vm: WifiViewModel) {
 }
 
 @Composable
-private fun ApRow(a: ApAssessment) {
+private fun ApRow(a: ApAssessment, onFind: () -> Unit) {
     val color = levelColor(a.level)
     Column(
         Modifier
@@ -171,5 +175,6 @@ private fun ApRow(a: ApAssessment) {
             color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
         )
         a.reasons.forEach { Text("• $it", fontSize = 13.sp, color = color, lineHeight = 18.sp) }
+        if (a.level != Level.LOW) com.roomsweep.app.find.FindItButton(onFind)
     }
 }

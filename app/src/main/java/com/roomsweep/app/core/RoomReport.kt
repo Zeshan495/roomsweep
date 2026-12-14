@@ -26,14 +26,42 @@ data class RoomReport(val findings: List<Finding>, val checks: List<CheckStatus>
 
     val advice: String
         get() = when (overall) {
-            Level.HIGH -> "Don't panic and don't touch anything yet. Use the signal strength to find the device: " +
-                "walk around and re-scan — it gets stronger as you get closer. Then use the lens finder on that area. " +
+            Level.HIGH -> "Don't panic and don't touch anything yet. Tap \"Find it\" on a finding: it beeps faster as you get " +
+                "closer (or, for a device on the hotel Wi-Fi, tells you when you've unplugged it). Then use the lens finder on that spot. " +
                 "If you find a camera, photograph it, leave the room and report it to the front desk and police."
             Level.MEDIUM -> "These are not proof of a camera — smart plugs, TVs and speakers trip them too. " +
                 "Find out what each one is, then do the lens and infrared sweeps."
             Level.LOW -> "A good sign, but not a guarantee: a camera can record to an SD card, use mobile data, or sit on a " +
                 "network you can't see. Finish with the lens sweep and the physical checklist."
         }
+
+    /** Plain-text version of the report, for sharing with the hotel, the platform or the police. */
+    fun toShareText(timestamp: String, place: String? = null): String = buildString {
+        appendLine("RoomSweep room scan — $timestamp" + (place?.takeIf { it.isNotBlank() }?.let { " — $it" } ?: ""))
+        appendLine()
+        appendLine(headline)
+        appendLine()
+        if (findings.isEmpty()) {
+            appendLine("No camera signals were found by the automatic checks.")
+        } else {
+            for (f in findings) {
+                val tag = when (f.level) {
+                    Level.HIGH -> "LIKELY CAMERA"
+                    Level.MEDIUM -> "CHECK"
+                    Level.LOW -> "INFO"
+                }
+                appendLine("[$tag] ${f.title}")
+                appendLine("  ${f.source.label}: ${f.subtitle}")
+                f.reasons.forEach { appendLine("  - $it") }
+            }
+        }
+        appendLine()
+        appendLine("Checks:")
+        checks.forEach { c -> appendLine("  - ${c.source.label}: ${c.summary}" + (c.note?.let { " ($it)" } ?: "")) }
+        appendLine()
+        append("Scanned with RoomSweep, a free open-source hidden camera detector for Android. ")
+        append("Automatic checks cannot prove a room is camera-free.")
+    }
 
     companion object {
         fun build(

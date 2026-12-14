@@ -104,6 +104,7 @@ object WifiApAnalyzer {
             Source.WIFI_AP, it.level, it.displayName,
             "${it.ap.bssid} · ${it.ap.rssi} dBm · ${proximity(it.ap.rssi)}",
             it.reasons,
+            FindTarget(TargetKind.WIFI_AP, it.ap.bssid, it.displayName),
         )
     }
 }
