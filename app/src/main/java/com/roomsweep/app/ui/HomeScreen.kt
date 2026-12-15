@@ -68,7 +68,7 @@ private val tools = listOf(
 )
 
 @Composable
-fun HomeScreen(onOpen: (String) -> Unit) {
+fun HomeScreen(onOpen: (String) -> Unit, footer: @Composable () -> Unit = {}) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
         LazyColumn(
             Modifier
@@ -139,6 +139,8 @@ fun HomeScreen(onOpen: (String) -> Unit) {
                     Text("Phone check & report a problem", color = Signal, fontSize = 14.sp)
                 }
             }
+            // App version with "Check for updates" / "Update to x.y.z".
+            item { footer() }
         }
     }
 }

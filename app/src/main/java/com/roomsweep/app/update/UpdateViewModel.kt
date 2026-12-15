@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.roomsweep.app.core.UpdateInfo
+import com.roomsweep.app.core.UpdateState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,10 @@ data class UpdateUi(
     val error: String? = null,
     /** "Later" was tapped: hidden until the app is opened again. */
     val dismissed: Boolean = false,
+    /** A manual "Check for updates" is running. */
+    val checking: Boolean = false,
+    /** Result of the last manual check, shown under the button. */
+    val checkMessage: String? = null,
 )
 
 /**
@@ -38,8 +43,10 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     private var job: Job? = null
 
     init {
+        // Automatic check on every launch: quiet unless there is an update.
         viewModelScope.launch {
-            val info = updater.check()
+            val r = updater.checkStatus()
+            val info = (r as? CheckResult.Done)?.status?.info
             if (info != null) _ui.update { it.copy(info = info) }
         }
         // Newer detection rules (camera names, makers) arrive without an app update.
@@ -47,6 +54,39 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun later() = _ui.update { it.copy(dismissed = true) }
+
+    /** "Check for updates" button: checks GitHub now and either shows the update popup or explains the result. */
+    fun checkNow() {
+        if (_ui.value.checking || _ui.value.stage == UpdateStage.DOWNLOADING) return
+        _ui.update { it.copy(checking = true, checkMessage = null) }
+        viewModelScope.launch {
+            val r = updater.checkStatus()
+            _ui.update { s ->
+                when (r) {
+                    is CheckResult.Failed -> s.copy(checking = false, checkMessage = r.message)
+                    is CheckResult.Done -> when (r.status.state) {
+                        UpdateState.AVAILABLE -> s.copy(
+                            checking = false, info = r.status.info, dismissed = false,
+                            stage = if (s.stage == UpdateStage.FAILED || s.stage == UpdateStage.INSTALLING) UpdateStage.OFFER else s.stage,
+                            checkMessage = "Version ${r.status.latestVersion} is available.",
+                        )
+                        UpdateState.PREPARING -> s.copy(
+                            checking = false,
+                            checkMessage = "Version ${r.status.latestVersion} is being prepared. Try again in a few minutes.",
+                        )
+                        else -> s.copy(checking = false, checkMessage = "You're up to date — ${s.installed} is the latest version.")
+                    }
+                }
+            }
+        }
+    }
+
+    /** "Update now" button: shows the popup again (if it was dismissed) and starts the download. */
+    fun updateNow(context: Context) {
+        if (_ui.value.info == null) return checkNow()
+        _ui.update { it.copy(dismissed = false) }
+        startUpdate(context)
+    }
 
     fun startUpdate(context: Context) {
         val info = _ui.value.info ?: return

@@ -12,8 +12,8 @@ android {
         applicationId = "com.roomsweep.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.5.0"
+        versionCode = 7
+        versionName = "1.6.0"
     }
 
     // One permanent release key (from GitHub secrets on CI) so every new version installs as an

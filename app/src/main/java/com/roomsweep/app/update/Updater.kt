@@ -10,6 +10,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.roomsweep.app.core.UpdateInfo
+import com.roomsweep.app.core.UpdateState
+import com.roomsweep.app.core.UpdateStatus
 import com.roomsweep.app.core.Updates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -20,6 +22,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
+
+sealed class CheckResult {
+    data class Done(val status: UpdateStatus) : CheckResult()
+    data class Failed(val message: String) : CheckResult()
+}
 
 /**
  * Checks GitHub Releases for a newer RoomSweep, downloads the APK and hands it to Android's
@@ -37,7 +44,10 @@ class Updater(context: Context) {
     }
 
     /** The newer release, or null if up to date, offline, or GitHub couldn't be reached. */
-    suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun check(): UpdateInfo? = (checkStatus() as? CheckResult.Done)?.status?.info
+
+    /** Detailed check for the "Check for updates" button. */
+    suspend fun checkStatus(): CheckResult = withContext(Dispatchers.IO) {
         try {
             val conn = (URL(Updates.LATEST_API).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8_000
@@ -46,14 +56,22 @@ class Updater(context: Context) {
                 setRequestProperty("User-Agent", "RoomSweep-Android")
             }
             try {
-                if (conn.responseCode != 200) return@withContext null
-                val text = conn.inputStream.use { s -> s.readBytes().toString(Charsets.UTF_8) }
-                Updates.parse(text, installedVersion())
+                when (val code = conn.responseCode) {
+                    200 -> {
+                        val text = conn.inputStream.use { s -> s.readBytes().toString(Charsets.UTF_8) }
+                        val status = Updates.status(text, installedVersion())
+                        if (status.state == UpdateState.UNKNOWN) CheckResult.Failed("GitHub sent an unexpected answer. Try again later.")
+                        else CheckResult.Done(status)
+                    }
+                    404 -> CheckResult.Done(UpdateStatus(UpdateState.UP_TO_DATE, installedVersion())) // no releases yet
+                    403, 429 -> CheckResult.Failed("GitHub is limiting requests right now. Try again in a few minutes.")
+                    else -> CheckResult.Failed("GitHub answered $code. Try again later.")
+                }
             } finally {
                 conn.disconnect()
             }
         } catch (e: Exception) {
-            null
+            CheckResult.Failed("Couldn't reach GitHub. Check your internet connection (hotel Wi-Fi may need you to log in first).")
         }
     }
 

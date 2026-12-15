@@ -93,6 +93,7 @@ Every time RoomSweep opens, it checks GitHub for a newer release. If there is on
 
 * **Update** downloads it inside the app with a progress bar and opens Android's installer. Tap **Update** there, and RoomSweep restarts on the new version.
 * **Later** hides the popup until the next time you open the app.
+* At the bottom of the home screen (and in *Phone check*) you'll see the installed **version** and a **Check for updates** button that checks on demand. It says "You're up to date" or offers **Update to x.y.z** right there.
 * The first time, Android asks you to allow RoomSweep to install apps. The popup takes you straight to that switch.
 * Android never lets an ordinary app update itself silently, so the one confirmation tap is required by Android.
 

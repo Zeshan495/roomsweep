@@ -56,7 +56,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun DiagnosticsScreen(onBack: () -> Unit) {
+fun DiagnosticsScreen(onBack: () -> Unit, header: @Composable () -> Unit = {}) {
     val ctx = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     OnResume { refresh++ }
@@ -72,6 +72,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            item { header() }
             item {
                 Text(
                     "${facts.device} · Android ${facts.android} · RoomSweep ${facts.appVersion}",

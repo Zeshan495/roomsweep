@@ -16,6 +16,9 @@ import com.roomsweep.app.core.FindTarget
 import com.roomsweep.app.core.TargetKind
 import com.roomsweep.app.find.FindItScreen
 import com.roomsweep.app.update.UpdatePrompt
+import com.roomsweep.app.update.AppVersionCard
+import com.roomsweep.app.update.UpdateViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.roomsweep.app.diag.CrashReportPrompt
 import com.roomsweep.app.diag.DiagnosticsScreen
 import com.roomsweep.app.bluetooth.BluetoothScreen
@@ -70,8 +73,10 @@ fun AppNav() {
     // Ignore back taps while a pop is already in progress (prevents a blank screen on double tap).
     val back: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
     val open: (String) -> Unit = { nav.openSingle(it) }
+    // One update state for the whole app (activity-scoped), shared by the popup and the version cards.
+    val updates: UpdateViewModel = viewModel()
     NavHost(navController = nav, startDestination = Routes.HOME) {
-        composable(Routes.HOME) { HomeScreen(onOpen = open) }
+        composable(Routes.HOME) { HomeScreen(onOpen = open, footer = { AppVersionCard(updates) }) }
         composable(Routes.FULL_SCAN) { FullScanScreen(onBack = back, onOpen = open) }
         composable(Routes.WIFI) { WifiScreen(onBack = back, onOpen = open) }
         composable(Routes.NETWORK) { NetworkScreen(onBack = back, onOpen = open) }
@@ -80,7 +85,7 @@ fun AppNav() {
         composable(Routes.MAGNET) { MagnetScreen(onBack = back) }
         composable(Routes.BLUETOOTH) { BluetoothScreen(onBack = back, onOpen = open) }
         composable(Routes.CHECKLIST) { ChecklistScreen(onBack = back) }
-        composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
+        composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back, header = { AppVersionCard(updates) }) }
         composable(
             Routes.FIND,
             arguments = listOf(
@@ -102,7 +107,7 @@ fun AppNav() {
         }
     }
     // Checks GitHub for a newer version every time the app is opened and offers to install it.
-    UpdatePrompt()
+    UpdatePrompt(updates)
     // After a crash: offer to report it (only if the user chooses).
     CrashReportPrompt()
 }

@@ -10,6 +10,20 @@ data class UpdateInfo(
     val sizeBytes: Long?,
 )
 
+/** Outcome of comparing the latest GitHub release with the installed version. */
+enum class UpdateState {
+    /** A newer version with a downloadable APK. */
+    AVAILABLE,
+    /** The installed version is the latest (or newer). */
+    UP_TO_DATE,
+    /** A newer release exists but its APK is still being built/uploaded. */
+    PREPARING,
+    /** The response couldn't be understood. */
+    UNKNOWN,
+}
+
+data class UpdateStatus(val state: UpdateState, val latestVersion: String? = null, val info: UpdateInfo? = null)
+
 /**
  * Reads GitHub's "latest release" API response and decides whether it is an update.
  * Kept dependency-free (no JSON library) so it runs in plain JVM unit tests; it only needs a
@@ -43,6 +57,18 @@ object Updates {
             notes = cleanNotes(stringField(json, "body").orEmpty()),
             sizeBytes = size,
         )
+    }
+
+    /** Full verdict for a "Check for updates" button: available, up to date, still preparing, or unknown. */
+    fun status(json: String, installedVersion: String): UpdateStatus {
+        val tag = stringField(json, "tag_name") ?: return UpdateStatus(UpdateState.UNKNOWN)
+        val latest = tag.trim().removePrefix("v").removePrefix("V")
+        if (boolField(json, "draft") == true || boolField(json, "prerelease") == true || compare(latest, installedVersion) <= 0) {
+            return UpdateStatus(UpdateState.UP_TO_DATE, latest)
+        }
+        val info = parse(json, installedVersion)
+        return if (info != null) UpdateStatus(UpdateState.AVAILABLE, latest, info)
+        else UpdateStatus(UpdateState.PREPARING, latest)
     }
 
     /** Compares dotted versions numerically: 1.10.0 > 1.9.2; missing parts count as 0. */

@@ -74,3 +74,21 @@ class UpdatesTest {
         assertNull(Updates.parse("<html>", "1.0.0"))
     }
 }
+
+class UpdateStatusTest {
+    private fun json(tag: String, apk: Boolean) = """{"html_url":"https://github.com/x/releases/tag/$tag","tag_name":"$tag","draft":false,"prerelease":false,
+        "assets":[${if (apk) """{"name":"a.apk","size":10,"browser_download_url":"https://github.com/Zeshan495/roomsweep/releases/download/$tag/RoomSweep-$tag.apk"}""" else ""}],"body":"notes"}"""
+
+    @Test fun statuses() {
+        val avail = Updates.status(json("v1.6.0", true), "1.5.0")
+        assertEquals(UpdateState.AVAILABLE, avail.state)
+        assertEquals("1.6.0", avail.info?.version)
+        assertEquals(UpdateState.UP_TO_DATE, Updates.status(json("v1.5.0", true), "1.5.0").state)
+        assertEquals("1.5.0", Updates.status(json("v1.5.0", true), "1.5.0").latestVersion)
+        assertEquals(UpdateState.UP_TO_DATE, Updates.status(json("v1.4.0", true), "1.5.0").state)
+        val prep = Updates.status(json("v1.6.0", false), "1.5.0")
+        assertEquals(UpdateState.PREPARING, prep.state)
+        assertEquals("1.6.0", prep.latestVersion)
+        assertEquals(UpdateState.UNKNOWN, Updates.status("{\"message\":\"Not Found\"}", "1.5.0").state)
+    }
+}
