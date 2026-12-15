@@ -16,6 +16,8 @@ import com.roomsweep.app.core.FindTarget
 import com.roomsweep.app.core.TargetKind
 import com.roomsweep.app.find.FindItScreen
 import com.roomsweep.app.update.UpdatePrompt
+import com.roomsweep.app.diag.CrashReportPrompt
+import com.roomsweep.app.diag.DiagnosticsScreen
 import com.roomsweep.app.bluetooth.BluetoothScreen
 import com.roomsweep.app.camera.CameraFinderScreen
 import com.roomsweep.app.camera.FinderMode
@@ -49,6 +51,7 @@ object Routes {
     const val MAGNET = "magnet"
     const val BLUETOOTH = "bluetooth"
     const val CHECKLIST = "checklist"
+    const val DIAGNOSTICS = "diagnostics"
     const val FIND = "find/{kind}/{id}?name={name}&ports={ports}"
 
     fun find(t: FindTarget): String =
@@ -77,6 +80,7 @@ fun AppNav() {
         composable(Routes.MAGNET) { MagnetScreen(onBack = back) }
         composable(Routes.BLUETOOTH) { BluetoothScreen(onBack = back, onOpen = open) }
         composable(Routes.CHECKLIST) { ChecklistScreen(onBack = back) }
+        composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
         composable(
             Routes.FIND,
             arguments = listOf(
@@ -99,4 +103,6 @@ fun AppNav() {
     }
     // Checks GitHub for a newer version every time the app is opened and offers to install it.
     UpdatePrompt()
+    // After a crash: offer to report it (only if the user chooses).
+    CrashReportPrompt()
 }

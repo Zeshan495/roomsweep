@@ -11,8 +11,9 @@
     <!-- Camera: lens and infrared finders (live analysis only, nothing is recorded) -->
     <uses-permission android:name="android.permission.CAMERA" />
 
-    <!-- Local network scan talks only to devices on the same Wi-Fi. The only internet request is
-         the update check to api.github.com (no personal data is sent). -->
+    <!-- Local network scan talks only to devices on the same Wi-Fi. The only internet requests are
+         the update check (api.github.com) and the detection-rules download
+         (raw.githubusercontent.com); no personal data is sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -37,6 +38,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
+        android:name=".RoomSweepApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"

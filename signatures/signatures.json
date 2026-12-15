@@ -1,0 +1,7 @@
+{
+  "_comment": "Extra RoomSweep detection rules, downloaded by the app at launch. Increase 'version' every time you change this file, or phones keep their cached copy. See signatures/README.md.",
+  "version": 1,
+  "ssid": [],
+  "oui": [],
+  "ble": []
+}

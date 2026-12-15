@@ -134,6 +134,11 @@ fun HomeScreen(onOpen: (String) -> Unit) {
                     )
                 }
             }
+            item {
+                androidx.compose.material3.TextButton(onClick = { onOpen(Routes.DIAGNOSTICS) }) {
+                    Text("Phone check & report a problem", color = Signal, fontSize = 14.sp)
+                }
+            }
         }
     }
 }

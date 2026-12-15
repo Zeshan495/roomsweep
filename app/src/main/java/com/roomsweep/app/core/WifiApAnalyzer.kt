@@ -51,6 +51,7 @@ object WifiApAnalyzer {
         val s = ssid.trim()
         if (s.isEmpty() || BENIGN.containsMatchIn(s)) return null
         return SSID_RULES.firstOrNull { it.rx.containsMatchIn(s) }
+            ?: Signatures.current.ssidRules.firstOrNull { it.rx.containsMatchIn(s) }
     }
 
     fun assess(ap: ApObservation): ApAssessment {

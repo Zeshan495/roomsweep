@@ -42,6 +42,8 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
             val info = updater.check()
             if (info != null) _ui.update { it.copy(info = info) }
         }
+        // Newer detection rules (camera names, makers) arrive without an app update.
+        viewModelScope.launch { SignatureStore.refresh(app) }
     }
 
     fun later() = _ui.update { it.copy(dismissed = true) }

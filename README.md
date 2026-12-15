@@ -34,6 +34,13 @@ RoomSweep helps travellers check a hotel room or rental for hidden cameras. It r
 
 The report shows each finding with its evidence, can be **shared as text** (to send to the property, the platform or the police), and shows approximate distance (from signal strength), checks that could not run and how to fix them (location off, Bluetooth off, not on Wi-Fi, and so on), and what to do next.
 
+## New since check-in
+
+The first Full room scan in a room is saved on the phone as a **check-in snapshot** of nearby Wi-Fi networks and devices on the room's Wi-Fi. Scan again later, for example at night or after housekeeping, and anything that wasn't there at check-in is flagged as **"New since check-in"**, even if it looks harmless on its own. A camera switched on after you arrived stands out this way.
+
+* To avoid noise from scans that miss weak signals, harmless-looking networks only count when they are close by.
+* Snapshots expire after 14 days. You can also tap *"I'm in a different room now"* to start fresh.
+
 ## Find it: locate a suspicious device
 
 Tap **◎ Find it** on any flagged result:
@@ -41,6 +48,16 @@ Tap **◎ Find it** on any flagged result:
 * **Wi-Fi hotspot or Bluetooth device.** You get a live signal meter with Geiger-counter beeps that speed up as you get closer. It shows ▲ getting closer / ▼ moving away arrows, the strongest reading so far, and a plain-language distance ("within about 1 m"). Readings are median-filtered so single noisy samples don't fool you. Turn slowly in a circle (your body blocks the signal), walk toward the strongest direction, then search everything within arm's reach.
   * Android normally allows only 4 Wi-Fi scans every 2 minutes. For a live Wi-Fi meter, turn off **Developer options → Wi-Fi scan throttling** during the sweep. The app explains how and links straight to it.
 * **Device on the hotel Wi-Fi.** The phone can't measure that device's signal, so RoomSweep runs the **unplug test**. It checks every 1.5 s whether the device still answers, shows ONLINE / OFFLINE, and logs the exact time it drops off. Unplug items one at a time; the one that makes it go offline is the camera. Battery-powered cameras won't drop off, so use the lens finder for those.
+
+## Detection rules that update themselves
+
+Besides its built-in lists, the app downloads [`signatures/signatures.json`](signatures/) from this repository each time it opens. New camera hotspot names, MAC prefixes and Bluetooth names added there reach every user without an app update ([how to add rules](signatures/README.md)). Found a camera RoomSweep missed? [Report it](../../issues/new?template=camera-signature.md).
+
+## Phone check and problem reports
+
+*Home → "Phone check & report a problem"* shows everything on your phone that affects detection: flashlight, gyroscope, location, Wi-Fi scan throttling, permissions and more, each with what it means. It also includes a 1-minute lens-finder self-test. One tap opens a pre-filled GitHub issue, or lets you share or copy the report.
+
+If the app ever crashes, the next launch offers to report it. The report contains only technical details, and nothing is sent unless you choose to send it.
 
 ## Steps 2–4: Guided manual sweep
 
@@ -79,7 +96,7 @@ Every time RoomSweep opens, it checks GitHub for a newer release. If there is on
 * The first time, Android asks you to allow RoomSweep to install apps. The popup takes you straight to that switch.
 * Android never lets an ordinary app update itself silently, so the one confirmation tap is required by Android.
 
-The update check is the only internet request RoomSweep makes. It asks `api.github.com` for the latest release and sends no personal data.
+RoomSweep makes only two internet requests, both when it opens: the update check (`api.github.com`) and the detection-rules download (`raw.githubusercontent.com`). Neither sends any personal data.
 
 > **Coming from 1.3.0 or older?** Those versions don't have the updater and were signed with a temporary key. Uninstall the old version once, then install the latest APK from Releases. From 1.4.0 on, every release is signed with the same permanent key and updates install from the in-app popup.
 

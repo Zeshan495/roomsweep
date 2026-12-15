@@ -120,6 +120,40 @@ fun FullScanScreen(onBack: () -> Unit, onOpen: (String) -> Unit, vm: FullScanVie
                         Text(report.advice, color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
                     }
                 }
+                s.baselineAt?.let { at ->
+                    item {
+                        val time = java.text.SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(at))
+                        InfoPanel(accent = if (s.newSinceCheckIn > 0) Danger else Signal) {
+                            when {
+                                s.baselineJustSaved -> {
+                                    Text("Saved as this room's check-in snapshot", fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        "Scan again later — tonight, or after housekeeping. Any network or device that wasn't here now " +
+                                            "will be flagged as \"New since check-in\", even if it looks harmless.",
+                                        color = Muted, fontSize = 13.sp, lineHeight = 18.sp,
+                                    )
+                                }
+                                s.newSinceCheckIn > 0 -> {
+                                    Text(
+                                        "${s.newSinceCheckIn} new since check-in ($time)",
+                                        fontWeight = FontWeight.SemiBold, color = Danger,
+                                    )
+                                    Text(
+                                        "These weren't around at your first scan. A camera that was switched on after you arrived shows up here — check each one.",
+                                        color = Muted, fontSize = 13.sp, lineHeight = 18.sp,
+                                    )
+                                }
+                                else -> {
+                                    Text("Nothing new since check-in ($time)", fontWeight = FontWeight.SemiBold)
+                                    Text("Same networks and devices as at your first scan.", color = Muted, fontSize = 13.sp)
+                                }
+                            }
+                            androidx.compose.material3.TextButton(onClick = vm::newRoom) {
+                                Text("I'm in a different room now — start a new snapshot", color = Signal, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
                 if (s.fixes.isNotEmpty()) {
                     item {
                         InfoPanel(accent = Amber) {

@@ -50,7 +50,7 @@ object Oui {
         val n = normalize(mac) ?: return null
         if (isLocallyAdministered(n)) return null
         val key = n.replace(":", "").substring(0, 6).toInt(16)
-        return table[key]
+        return table[key] ?: Signatures.current.ouis[key]
     }
 
     private val MAC_RX = Regex("(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])")

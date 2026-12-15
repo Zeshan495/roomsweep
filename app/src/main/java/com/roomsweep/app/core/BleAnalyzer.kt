@@ -55,7 +55,7 @@ object BleAnalyzer {
         val near = o.rssi >= -70
 
         o.name?.let { n ->
-            NAME_RULE.find(n)?.let { m ->
+            (NAME_RULE.find(n) ?: Signatures.current.bleName?.find(n))?.let { m ->
                 level = Level.HIGH
                 reasons += "Name contains \"${m.value.trim { !it.isLetterOrDigit() }}\" — used by camera products"
             }
